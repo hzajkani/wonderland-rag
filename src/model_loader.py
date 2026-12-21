@@ -2,8 +2,12 @@ import os
 
 from dotenv import load_dotenv
 from llama_index.llms.groq import Groq
+from llama_index.embeddings.huggingface import HuggingFaceEmbedding
+
 
 from src.config import (
+    EMBEDDING_CACHE_PATH,
+    EMBEDDING_MODEL_NAME,
     LLM_CONTEXT_WINDOW,
     LLM_MODEL,
     LLM_MAX_NEW_TOKENS,
@@ -36,4 +40,14 @@ def initialise_llm() -> Groq:
         max_tokens=LLM_MAX_NEW_TOKENS,
         temperature=LLM_TEMPERATURE,
         top_p=LLM_TOP_P,
+    )
+
+def get_embedding_model() -> HuggingFaceEmbedding:
+    """Initialises and returns the HuggingFace embedding model."""
+    # Create the cache directory if it doesn't exist
+    EMBEDDING_CACHE_PATH.mkdir(parents=True, exist_ok=True)
+
+    return HuggingFaceEmbedding(
+        model_name=EMBEDDING_MODEL_NAME,
+        cache_folder=EMBEDDING_CACHE_PATH.as_posix(),
     )

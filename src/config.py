@@ -11,9 +11,29 @@ LLM_TOP_P: float = 0.95
 
 # --- System Prompt ---
 LLM_SYSTEM_PROMPT: str = (
-    "You are a helpful chatbot. Be friendly and conversational."
+    "You are a helpful assistant that answers questions about the "
+    "provided documents. Use only the retrieved context. If the answer "
+    "is not in the context, say that you don't know."
 )
 
 # --- Chat Memory Configuration ---
 CHAT_MEMORY_TOKEN_LIMIT: int = 2000
 
+# --- Embedding Model Configuration ---
+# This model reads at most 512 tokens. The text splitter counts tokens
+# with a different tokenizer, so keep CHUNK_SIZE clearly below that limit.
+EMBEDDING_MODEL_NAME: str = "BAAI/bge-small-en-v1.5"
+
+# --- RAG/VectorStore Configuration ---
+# Number of chunks fetched from the vector store (before reranking)
+SIMILARITY_TOP_K: int = 2
+# The size of each text chunk in tokens
+CHUNK_SIZE: int = 384
+# The overlap between adjacent text chunks in tokens
+CHUNK_OVERLAP: int = 40
+
+# --- Persistent Storage Paths (pathlib handles Windows/macOS/Linux) ---
+ROOT_PATH: Path = Path(__file__).parent.parent
+DATA_PATH: Path = ROOT_PATH / "data/"
+EMBEDDING_CACHE_PATH: Path = ROOT_PATH / "local_storage/embedding_model/"
+VECTOR_STORE_PATH: Path = ROOT_PATH / "local_storage/vector_store/"
