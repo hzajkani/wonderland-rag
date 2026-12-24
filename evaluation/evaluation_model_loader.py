@@ -1,6 +1,3 @@
-import os
-
-from dotenv import load_dotenv
 from openai import OpenAI
 from openai.types.chat import ChatCompletion
 from ragas.embeddings import HuggingFaceEmbeddings
@@ -22,11 +19,8 @@ from evaluation.evaluation_config import (
     EVALUATION_LLM_MAX_TOKENS,
     EVALUATION_LLM_MODEL,
     EVALUATION_METRICS,
-    GROQ_API_BASE_URL,
 )
-
-# Load environment variables from the .env file
-load_dotenv()
+from src.provider import API_BASE_URL, API_EXTRA_ARGS, get_api_key
 
 # Running total of what the judge has cost in this run
 JUDGE_USAGE: dict[str, int] = {"calls": 0, "tokens": 0}
@@ -41,19 +35,13 @@ def _count_judge_tokens(response: ChatCompletion) -> None:
 
 
 def initialise_evaluation_llm() -> InstructorLLM:
-    """Initialises the Groq LLM that judges the answers."""
-    api_key: str | None = os.getenv("GROQ_API_KEY")
-
-    if not api_key:
-        raise ValueError(
-            "GROQ_API_KEY not found. Make sure it's set in your .env file."
-        )
-
-    # Groq speaks the OpenAI protocol, so the OpenAI client can call it.
+    """Initialises the LLM that judges the answers."""
+    # Groq and OpenRouter speak the OpenAI protocol, so the OpenAI client
+    # can call both of them.
     # After a rate-limit error the client waits and retries by itself.
     client = OpenAI(
-        api_key=api_key,
-        base_url=GROQ_API_BASE_URL,
+        api_key=get_api_key(),
+        base_url=API_BASE_URL,
         max_retries=EVALUATION_LLM_MAX_RETRIES,
     )
 
@@ -65,6 +53,7 @@ def initialise_evaluation_llm() -> InstructorLLM:
         client=client,
         max_tokens=EVALUATION_LLM_MAX_TOKENS,
         **EVALUATION_LLM_EXTRA_ARGS,
+        **API_EXTRA_ARGS,
     )
 
     # Call _count_judge_tokens after every answer of the judge
@@ -98,5 +87,3 @@ def load_ragas_metrics() -> dict[str, BaseMetric]:
 
     # Only the metrics that are switched on in the config
     return {name: all_metrics[name] for name in EVALUATION_METRICS}
-
-

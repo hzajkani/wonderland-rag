@@ -16,9 +16,6 @@ LLM_SYSTEM_PROMPT: str = (
     "is not in the context, say that you don't know."
 )
 
-# --- Chat Memory Configuration ---
-CHAT_MEMORY_TOKEN_LIMIT: int = 2000
-
 # --- Embedding Model Configuration ---
 # This model reads at most 512 tokens. The text splitter counts tokens
 # with a different tokenizer, so keep CHUNK_SIZE clearly below that limit.
@@ -31,6 +28,9 @@ SIMILARITY_TOP_K: int = 2
 CHUNK_SIZE: int = 384
 # The overlap between adjacent text chunks in tokens
 CHUNK_OVERLAP: int = 40
+
+# --- Chat Memory Configuration ---
+CHAT_MEMORY_TOKEN_LIMIT: int = 2000
 
 # --- Persistent Storage Paths (pathlib handles Windows/macOS/Linux) ---
 ROOT_PATH: Path = Path(__file__).parent.parent

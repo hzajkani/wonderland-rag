@@ -17,7 +17,7 @@ from llama_index.core.prompts.default_prompts import (
 )
 from llama_index.core.query_engine import BaseQueryEngine
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
-from openai import RateLimitError
+from openai import APIStatusError
 from ragas.metrics.collections import BaseMetric
 
 from evaluation.evaluation_config import (
@@ -36,6 +36,7 @@ from src.config import (
     LLM_MODEL,
     LLM_SYSTEM_PROMPT,
 )
+from src.provider import LLM_PROVIDER
 
 
 def get_evaluation_data() -> tuple[list[str], list[str]]:
@@ -56,6 +57,7 @@ def get_text_qa_template() -> PromptTemplate:
     return PromptTemplate(
         LLM_SYSTEM_PROMPT + "\n\n" + DEFAULT_TEXT_QA_PROMPT_TMPL
     )
+
 
 def get_or_build_index(
     chunk_size: int,
@@ -107,7 +109,6 @@ def get_or_build_index(
     return index
 
 
-
 def ask_question(
     query_engine: BaseQueryEngine,
     question: str,
@@ -130,10 +131,14 @@ def ask_question(
 
 
 def is_rate_limit_error(error: BaseException | None) -> bool:
-    """True if the error, or the error that caused it, is an HTTP 429."""
+    """
+    True if the error, or the error that caused it, is an HTTP 429 (rate
+    limit) or an HTTP 402 (no credit left at OpenRouter).
+    """
     while error is not None:
-        if isinstance(error, RateLimitError):
-            return True
+        if isinstance(error, APIStatusError):
+            if error.status_code in (402, 429):
+                return True
 
         # Libraries wrap the original error; follow the chain back
         error = error.__cause__ or error.__context__
@@ -182,6 +187,7 @@ def get_checkpoint_key(
             "question": question,
             "ground_truth": ground_truth,
             "parameters": parameters,
+            "provider": LLM_PROVIDER,
             "llm": LLM_MODEL,
             "judge": EVALUATION_LLM_MODEL,
             "judge_args": EVALUATION_LLM_EXTRA_ARGS,
@@ -258,4 +264,3 @@ def save_results(
     avg_scores.insert(0, "questions", groups.size())
     avg_scores.to_csv(summary_path)
     print(f"--- Summary of average scores saved to {summary_path} ---")
-

@@ -1,5 +1,7 @@
 from pathlib import Path
 
+from src.provider import LLM_PROVIDER
+
 # --- LLM Model Configuration (the "judge") ---
 # A different model than the chatbot: it has its own rate limits and it
 # does not grade its own answers.
@@ -12,8 +14,6 @@ EVALUATION_LLM_EXTRA_ARGS: dict[str, str] = {"reasoning_effort": "low"}
 EVALUATION_LLM_MAX_TOKENS: int = 4096
 # Retries of one judge call after a rate-limit error (HTTP 429)
 EVALUATION_LLM_MAX_RETRIES: int = 6
-# Groq speaks the OpenAI protocol under this address
-GROQ_API_BASE_URL: str = "https://api.groq.com/openai/v1"
 
 # --- Embedding Model Configuration (answer similarity in Ragas) ---
 EVALUATION_EMBEDDING_MODEL_NAME: str = "BAAI/bge-large-en-v1.5"
@@ -41,21 +41,13 @@ EVALUATION_METRICS: dict[str, tuple[str, ...]] = {
 # --- Test size ---
 # How many questions to use. Keep 1 while you test the code, then
 # set it to None to run all questions in evaluation_questions.py.
-EVALUATION_QUESTION_LIMIT: int | None = 1
+EVALUATION_QUESTION_LIMIT: int | None = None
 
 # --- API Rate Limits ---
 # True: pause after every question so the tokens-per-minute limit refills.
-USE_RATE_LIMIT: bool = True
+# Only the free plan of Groq needs this.
+USE_RATE_LIMIT: bool = LLM_PROVIDER == "groq"
 SLEEP_PER_EVALUATION: int = 60
 
 # --- Stage 1 and 2: retrieval without a reranker ---
 BASELINE_TOP_K: int = 2
-
-
-# --- Stage 2: Chunking Strategy Evaluation ---
-CHUNKING_STRATEGY_CONFIGS: list[dict[str, int]] = [
-    {'size': 256, 'overlap': 25},
-    {'size': 384, 'overlap': 40},
-    {'size': 512, 'overlap': 50},
-]
-

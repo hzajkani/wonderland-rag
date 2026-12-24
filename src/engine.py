@@ -1,4 +1,3 @@
-
 from llama_index.core import (
     SimpleDirectoryReader,
     StorageContext,
@@ -25,6 +24,7 @@ from src.config import (
     VECTOR_STORE_PATH,
 )
 from src.model_loader import get_embedding_model, initialise_llm
+
 
 def _create_new_vector_store(
     embed_model: HuggingFaceEmbedding,
@@ -81,6 +81,7 @@ def get_vector_store(embed_model: HuggingFaceEmbedding) -> VectorStoreIndex:
     # Folder empty -> build the index from the documents
     return _create_new_vector_store(embed_model)
 
+
 def get_chat_engine(
     llm: Groq,
     embed_model: HuggingFaceEmbedding,
@@ -128,4 +129,3 @@ def main_chat_loop() -> None:
 
         response: AgentChatResponse = chat_engine.chat(user_input)
         print(f"\nBot: {response}")
-
