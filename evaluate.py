@@ -1,11 +1,16 @@
 import sys
 
-from evaluation.evaluation_engine import evaluate_baseline
 from evaluation.evaluation_helper_functions import is_rate_limit_error
+
+from evaluation.evaluation_engine import (
+    evaluate_baseline,
+    evaluate_chunking_strategies,
+)
 
 # Stage name on the command line -> function that runs the stage
 STAGES = {
     "baseline": evaluate_baseline,
+    "chunking": evaluate_chunking_strategies,
 }
 
 

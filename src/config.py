@@ -25,9 +25,9 @@ EMBEDDING_MODEL_NAME: str = "BAAI/bge-small-en-v1.5"
 # Number of chunks fetched from the vector store (before reranking)
 SIMILARITY_TOP_K: int = 2
 # The size of each text chunk in tokens
-CHUNK_SIZE: int = 384
+CHUNK_SIZE: int = 256
 # The overlap between adjacent text chunks in tokens
-CHUNK_OVERLAP: int = 40
+CHUNK_OVERLAP: int = 25
 
 # --- Chat Memory Configuration ---
 CHAT_MEMORY_TOKEN_LIMIT: int = 2000
