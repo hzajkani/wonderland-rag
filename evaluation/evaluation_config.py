@@ -50,3 +50,12 @@ SLEEP_PER_EVALUATION: int = 60
 
 # --- Stage 1 and 2: retrieval without a reranker ---
 BASELINE_TOP_K: int = 2
+
+
+# --- Stage 2: Chunking Strategy Evaluation ---
+CHUNKING_STRATEGY_CONFIGS: list[dict[str, int]] = [
+    {'size': 256, 'overlap': 25},
+    {'size': 384, 'overlap': 40},
+    {'size': 512, 'overlap': 50},
+]
+

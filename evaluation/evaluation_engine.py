@@ -9,6 +9,7 @@ from ragas.metrics.collections import BaseMetric
 
 from evaluation.evaluation_config import (
     BASELINE_TOP_K,
+    CHUNKING_STRATEGY_CONFIGS,
     SLEEP_PER_EVALUATION,
     USE_RATE_LIMIT,
 )
@@ -125,3 +126,38 @@ def evaluate_baseline() -> None:
     _run_experiments("baseline_evaluation", experiments)
     print("--- Baseline Evaluation Complete ---")
 
+
+def evaluate_chunking_strategies() -> None:
+    """Stage 2: evaluates different chunk sizes and overlaps."""
+    print("--- Stage 2: Evaluating Chunking Strategies ---")
+
+    llm_to_test: Groq = initialise_llm()
+    embed_model_to_test: HuggingFaceEmbedding = get_embedding_model()
+
+    experiments: list[Experiment] = []
+
+    for config in CHUNKING_STRATEGY_CONFIGS:
+        chunk_size, chunk_overlap = config['size'], config['overlap']
+
+        # Every configuration gets its own vector store
+        index: VectorStoreIndex = get_or_build_index(
+            chunk_size=chunk_size,
+            chunk_overlap=chunk_overlap,
+            embed_model=embed_model_to_test,
+        )
+
+        query_engine: BaseQueryEngine = index.as_query_engine(
+            similarity_top_k=BASELINE_TOP_K,
+            llm=llm_to_test,
+            text_qa_template=get_text_qa_template(),
+        )
+
+        experiments.append(
+            (
+                query_engine,
+                {'chunk_size': chunk_size, 'chunk_overlap': chunk_overlap},
+            )
+        )
+
+    _run_experiments("chunking_evaluation", experiments)
+    print("--- Chunking Strategy Evaluation Complete ---")
