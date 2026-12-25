@@ -4,12 +4,17 @@ from llama_index.core import (
     VectorStoreIndex,
     load_index_from_storage,
 )
+
+from llama_index.core.chat_engine import CondensePlusContextChatEngine
+
 from llama_index.core.chat_engine.types import (
     AgentChatResponse,
     BaseChatEngine,
 )
 from llama_index.core.memory import ChatMemoryBuffer
 from llama_index.core.node_parser import SentenceSplitter
+from llama_index.core.postprocessor import SentenceTransformerRerank
+from llama_index.core.retrievers import BaseRetriever
 from llama_index.core.schema import Document
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.llms.groq import Groq
@@ -20,6 +25,8 @@ from src.config import (
     CHUNK_SIZE,
     DATA_PATH,
     LLM_SYSTEM_PROMPT,
+    RERANKER_MODEL_NAME,
+    RERANKER_TOP_N,
     SIMILARITY_TOP_K,
     VECTOR_STORE_PATH,
 )
@@ -85,21 +92,33 @@ def get_vector_store(embed_model: HuggingFaceEmbedding) -> VectorStoreIndex:
 def get_chat_engine(
     llm: Groq,
     embed_model: HuggingFaceEmbedding,
-) -> BaseChatEngine:
-    """Initialises and returns the main conversational RAG chat engine."""
+) -> CondensePlusContextChatEngine:
+    """Initialises and returns the conversational RAG chat engine."""
     vector_index: VectorStoreIndex = get_vector_store(embed_model)
+
+
+    # Stage 1 - broad retrieval: fetch SIMILARITY_TOP_K candidates
+    retriever: BaseRetriever = vector_index.as_retriever(
+        similarity_top_k=SIMILARITY_TOP_K
+    )
+
+    # Stage 2 - precise reranking: keep the RERANKER_TOP_N best chunks
+    reranker = SentenceTransformerRerank(
+        top_n=RERANKER_TOP_N,
+        model=RERANKER_MODEL_NAME,
+    )
 
     memory: ChatMemoryBuffer = ChatMemoryBuffer.from_defaults(
         token_limit=CHAT_MEMORY_TOKEN_LIMIT
     )
 
-    # "context" mode: retrieve chunks for every message, then answer
-    return vector_index.as_chat_engine(
-        chat_mode="context",
+    return CondensePlusContextChatEngine(
+        retriever=retriever,
         llm=llm,
         memory=memory,
         system_prompt=LLM_SYSTEM_PROMPT,
-        similarity_top_k=SIMILARITY_TOP_K,
+        node_postprocessors=[reranker],
+
     )
 
 

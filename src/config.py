@@ -23,7 +23,7 @@ EMBEDDING_MODEL_NAME: str = "BAAI/bge-small-en-v1.5"
 
 # --- RAG/VectorStore Configuration ---
 # Number of chunks fetched from the vector store (before reranking)
-SIMILARITY_TOP_K: int = 2
+SIMILARITY_TOP_K: int = 10
 # The size of each text chunk in tokens
 CHUNK_SIZE: int = 256
 # The overlap between adjacent text chunks in tokens
@@ -35,7 +35,7 @@ CHAT_MEMORY_TOKEN_LIMIT: int = 2000
 # --- Reranker Configuration ---
 RERANKER_MODEL_NAME: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 # Number of chunks passed to the LLM after reranking
-RERANKER_TOP_N: int = 2
+RERANKER_TOP_N: int = 5
 
 
 # --- Persistent Storage Paths (pathlib handles Windows/macOS/Linux) ---
