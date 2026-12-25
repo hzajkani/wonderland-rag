@@ -2,7 +2,13 @@ import time
 
 import pandas as pd
 from llama_index.core.indices import VectorStoreIndex
-from llama_index.core.query_engine import BaseQueryEngine
+
+from llama_index.core.postprocessor import SentenceTransformerRerank
+from llama_index.core.query_engine import (
+    BaseQueryEngine,
+    RetrieverQueryEngine,
+)
+
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.llms.groq import Groq
 from ragas.metrics.collections import BaseMetric
@@ -10,6 +16,7 @@ from ragas.metrics.collections import BaseMetric
 from evaluation.evaluation_config import (
     BASELINE_TOP_K,
     CHUNKING_STRATEGY_CONFIGS,
+    RERANKER_CONFIGS,
     SLEEP_PER_EVALUATION,
     USE_RATE_LIMIT,
 )
@@ -26,7 +33,7 @@ from evaluation.evaluation_helper_functions import (
     score_sample,
 )
 from evaluation.evaluation_model_loader import JUDGE_USAGE, load_ragas_metrics
-from src.config import CHUNK_OVERLAP, CHUNK_SIZE
+from src.config import CHUNK_OVERLAP, CHUNK_SIZE, RERANKER_MODEL_NAME
 from src.model_loader import get_embedding_model, initialise_llm
 
 # One experiment: the engine to test and the parameters that describe it
@@ -95,6 +102,27 @@ def _run_experiments(
         f"{JUDGE_USAGE['tokens']} tokens ---"
     )
 
+def _build_reranked_engine(
+    index: VectorStoreIndex,
+    llm: Groq,
+    retriever_k: int,
+    reranker_n: int,
+) -> RetrieverQueryEngine:
+    """Builds the two-stage engine: broad retrieval, then reranking."""
+    retriever = index.as_retriever(similarity_top_k=retriever_k)
+
+    reranker = SentenceTransformerRerank(
+        top_n=reranker_n,
+        model=RERANKER_MODEL_NAME,
+    )
+
+    return RetrieverQueryEngine.from_args(
+        retriever=retriever,
+        node_postprocessors=[reranker],
+        llm=llm,
+        text_qa_template=get_text_qa_template(),
+    )
+
 
 def evaluate_baseline() -> None:
     """Stage 1: evaluates the RAG system with the settings from config.py."""
@@ -160,3 +188,43 @@ def evaluate_chunking_strategies() -> None:
 
     _run_experiments("chunking_evaluation", experiments)
     print("--- Chunking Strategy Evaluation Complete ---")
+
+
+def evaluate_reranker_strategies() -> None:
+    """Stage 3: evaluates reranker settings on the best chunking."""
+    print("--- Stage 3: Evaluating Reranker Strategies ---")
+
+    llm_to_test: Groq = initialise_llm()
+    embed_model_to_test: HuggingFaceEmbedding = get_embedding_model()
+
+    # CHUNK_SIZE and CHUNK_OVERLAP hold the winner of Stage 2
+    index: VectorStoreIndex = get_or_build_index(
+        chunk_size=CHUNK_SIZE,
+        chunk_overlap=CHUNK_OVERLAP,
+        embed_model=embed_model_to_test,
+    )
+
+    experiments: list[Experiment] = []
+
+    for config in RERANKER_CONFIGS:
+        retriever_k, reranker_n = config['retriever_k'], config['reranker_n']
+
+        query_engine: BaseQueryEngine = _build_reranked_engine(
+            index, llm_to_test, retriever_k, reranker_n
+        )
+
+        experiments.append(
+            (
+                query_engine,
+                {
+                    'chunk_size': CHUNK_SIZE,
+                    'chunk_overlap': CHUNK_OVERLAP,
+                    'retriever_k': retriever_k,
+                    'reranker_n': reranker_n,
+                },
+            )
+        )
+
+    _run_experiments("reranker_evaluation", experiments)
+    print("--- Reranker Strategy Evaluation Complete ---")
+

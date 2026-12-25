@@ -35,6 +35,8 @@ from src.config import (
     EMBEDDING_MODEL_NAME,
     LLM_MODEL,
     LLM_SYSTEM_PROMPT,
+    RERANKER_MODEL_NAME,
+
 )
 from src.provider import LLM_PROVIDER
 
@@ -192,6 +194,7 @@ def get_checkpoint_key(
             "judge": EVALUATION_LLM_MODEL,
             "judge_args": EVALUATION_LLM_EXTRA_ARGS,
             "embedding": EMBEDDING_MODEL_NAME,
+            "reranker": RERANKER_MODEL_NAME,
             "system_prompt": LLM_SYSTEM_PROMPT,
             "baseline_top_k": BASELINE_TOP_K,
         },

@@ -32,6 +32,12 @@ CHUNK_OVERLAP: int = 25
 # --- Chat Memory Configuration ---
 CHAT_MEMORY_TOKEN_LIMIT: int = 2000
 
+# --- Reranker Configuration ---
+RERANKER_MODEL_NAME: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+# Number of chunks passed to the LLM after reranking
+RERANKER_TOP_N: int = 2
+
+
 # --- Persistent Storage Paths (pathlib handles Windows/macOS/Linux) ---
 ROOT_PATH: Path = Path(__file__).parent.parent
 DATA_PATH: Path = ROOT_PATH / "data/"

@@ -58,3 +58,10 @@ CHUNKING_STRATEGY_CONFIGS: list[dict[str, int]] = [
     {'size': 384, 'overlap': 40},
     {'size': 512, 'overlap': 50},
 ]
+
+# --- Stage 3: Reranking Evaluation ---
+RERANKER_CONFIGS: list[dict[str, int]] = [
+    {'retriever_k': 10, 'reranker_n': 2},
+    {'retriever_k': 10, 'reranker_n': 5},
+    {'retriever_k': 20, 'reranker_n': 5},
+]
