@@ -4,6 +4,7 @@ from llama_index.llms.groq import Groq
 from src.config import (
     EMBEDDING_CACHE_PATH,
     EMBEDDING_MODEL_NAME,
+    HYDE_LLM_MODEL,
     LLM_CONTEXT_WINDOW,
     LLM_MODEL,
     # LLM_MAX_NEW_TOKENS,
@@ -26,6 +27,16 @@ def initialise_llm() -> Groq:
         # max_tokens=LLM_MAX_NEW_TOKENS,
         # temperature=LLM_TEMPERATURE,
         # top_p=LLM_TOP_P,
+    )
+
+def initialise_hyde_llm() -> Groq:
+    """Initialises a smaller, faster LLM for helper calls."""
+    return Groq(
+        api_key=get_api_key(),
+        api_base=API_BASE_URL,
+        additional_kwargs=API_EXTRA_ARGS,
+        model=HYDE_LLM_MODEL,
+        context_window=LLM_CONTEXT_WINDOW,
     )
 
 

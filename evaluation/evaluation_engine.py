@@ -2,11 +2,14 @@ import time
 
 import pandas as pd
 from llama_index.core.indices import VectorStoreIndex
+from llama_index.core.indices.query.query_transform import HyDEQueryTransform
+
 
 from llama_index.core.postprocessor import SentenceTransformerRerank
 from llama_index.core.query_engine import (
     BaseQueryEngine,
     RetrieverQueryEngine,
+    TransformQueryEngine,
 )
 
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
@@ -15,6 +18,7 @@ from ragas.metrics.collections import BaseMetric
 
 from evaluation.evaluation_config import (
     BASELINE_TOP_K,
+    BEST_RERANKER_STRATEGY,
     CHUNKING_STRATEGY_CONFIGS,
     RERANKER_CONFIGS,
     SLEEP_PER_EVALUATION,
@@ -34,7 +38,11 @@ from evaluation.evaluation_helper_functions import (
 )
 from evaluation.evaluation_model_loader import JUDGE_USAGE, load_ragas_metrics
 from src.config import CHUNK_OVERLAP, CHUNK_SIZE, RERANKER_MODEL_NAME
-from src.model_loader import get_embedding_model, initialise_llm
+from src.model_loader import (
+    get_embedding_model,
+    initialise_hyde_llm,
+    initialise_llm,
+)
 
 # One experiment: the engine to test and the parameters that describe it
 Experiment = tuple[BaseQueryEngine, dict[str, int | bool]]
@@ -228,3 +236,54 @@ def evaluate_reranker_strategies() -> None:
     _run_experiments("reranker_evaluation", experiments)
     print("--- Reranker Strategy Evaluation Complete ---")
 
+
+def evaluate_query_rewriting() -> None:
+    """Stage 4: evaluates HyDE on top of the best reranker strategy."""
+    print("--- Stage 4: Evaluating Query Rewriting (HyDE) ---")
+
+    llm_to_test: Groq = initialise_llm()
+    hyde_llm: Groq = initialise_hyde_llm()
+    embed_model_to_test: HuggingFaceEmbedding = get_embedding_model()
+
+    best_retriever_k: int = BEST_RERANKER_STRATEGY['retriever_k']
+    best_reranker_n: int = BEST_RERANKER_STRATEGY['reranker_n']
+
+    index: VectorStoreIndex = get_or_build_index(
+        chunk_size=CHUNK_SIZE,
+        chunk_overlap=CHUNK_OVERLAP,
+        embed_model=embed_model_to_test,
+    )
+
+    experiments: list[Experiment] = []
+
+    # Same pipeline twice: without and with HyDE
+    for use_hyde in [False, True]:
+        query_engine: BaseQueryEngine = _build_reranked_engine(
+            index, llm_to_test, best_retriever_k, best_reranker_n
+        )
+
+        if use_hyde:
+            hyde_transform = HyDEQueryTransform(
+                llm=hyde_llm,
+                include_original=True,
+            )
+            query_engine = TransformQueryEngine(
+                query_engine,
+                query_transform=hyde_transform,
+            )
+
+        experiments.append(
+            (
+                query_engine,
+                {
+                    'chunk_size': CHUNK_SIZE,
+                    'chunk_overlap': CHUNK_OVERLAP,
+                    'retriever_k': best_retriever_k,
+                    'reranker_n': best_reranker_n,
+                    'use_hyde': use_hyde,
+                },
+            )
+        )
+
+    _run_experiments("query_rewrite_evaluation", experiments)
+    print("--- Query Rewrite Evaluation Complete ---")

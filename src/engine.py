@@ -11,10 +11,11 @@ from llama_index.core.chat_engine.types import (
     AgentChatResponse,
     BaseChatEngine,
 )
-from llama_index.core.memory import ChatMemoryBuffer
+from llama_index.core.indices.query.query_transform import HyDEQueryTransform
+from llama_index.core.memory import ChatSummaryMemoryBuffer
 from llama_index.core.node_parser import SentenceSplitter
 from llama_index.core.postprocessor import SentenceTransformerRerank
-from llama_index.core.retrievers import BaseRetriever
+from llama_index.core.retrievers import BaseRetriever, TransformRetriever
 from llama_index.core.schema import Document
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.llms.groq import Groq
@@ -28,9 +29,14 @@ from src.config import (
     RERANKER_MODEL_NAME,
     RERANKER_TOP_N,
     SIMILARITY_TOP_K,
+    USE_HYDE,
     VECTOR_STORE_PATH,
 )
-from src.model_loader import get_embedding_model, initialise_llm
+from src.model_loader import (
+    get_embedding_model,
+    initialise_hyde_llm,
+    initialise_llm,
+)
 
 
 def _create_new_vector_store(
@@ -95,6 +101,8 @@ def get_chat_engine(
 ) -> CondensePlusContextChatEngine:
     """Initialises and returns the conversational RAG chat engine."""
     vector_index: VectorStoreIndex = get_vector_store(embed_model)
+    helper_llm: Groq = initialise_hyde_llm()
+
 
 
     # Stage 1 - broad retrieval: fetch SIMILARITY_TOP_K candidates
@@ -102,14 +110,26 @@ def get_chat_engine(
         similarity_top_k=SIMILARITY_TOP_K
     )
 
+
+    # Optional - HyDE: search with a hypothetical answer
+    # ('include_original=True' also keeps the user's real question)
+    if USE_HYDE:
+        hyde = HyDEQueryTransform(llm=helper_llm, include_original=True)
+        retriever = TransformRetriever(
+            retriever=retriever,
+            query_transform=hyde,
+        )
+
     # Stage 2 - precise reranking: keep the RERANKER_TOP_N best chunks
     reranker = SentenceTransformerRerank(
         top_n=RERANKER_TOP_N,
         model=RERANKER_MODEL_NAME,
     )
 
-    memory: ChatMemoryBuffer = ChatMemoryBuffer.from_defaults(
-        token_limit=CHAT_MEMORY_TOKEN_LIMIT
+    # Memory: old messages are summarised once the limit is reached
+    memory = ChatSummaryMemoryBuffer.from_defaults(
+        token_limit=CHAT_MEMORY_TOKEN_LIMIT,
+        llm=helper_llm,
     )
 
     return CondensePlusContextChatEngine(

@@ -33,6 +33,7 @@ from evaluation.evaluation_questions import EVALUATION_DATA
 from src.config import (
     DATA_PATH,
     EMBEDDING_MODEL_NAME,
+    HYDE_LLM_MODEL,
     LLM_MODEL,
     LLM_SYSTEM_PROMPT,
     RERANKER_MODEL_NAME,
@@ -191,6 +192,7 @@ def get_checkpoint_key(
             "parameters": parameters,
             "provider": LLM_PROVIDER,
             "llm": LLM_MODEL,
+            "helper_llm": HYDE_LLM_MODEL,
             "judge": EVALUATION_LLM_MODEL,
             "judge_args": EVALUATION_LLM_EXTRA_ARGS,
             "embedding": EMBEDDING_MODEL_NAME,

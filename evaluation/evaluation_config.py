@@ -65,3 +65,11 @@ RERANKER_CONFIGS: list[dict[str, int]] = [
     {'retriever_k': 10, 'reranker_n': 5},
     {'retriever_k': 20, 'reranker_n': 5},
 ]
+
+# --- Stage 4: Query Rewrite Evaluation ---
+# The best reranker strategy found in Stage 3.
+# IMPORTANT: update this with the values that won in YOUR results.
+BEST_RERANKER_STRATEGY: dict[str, int] = {
+    'retriever_k': 10,
+    'reranker_n': 5,
+}

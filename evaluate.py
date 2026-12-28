@@ -5,6 +5,7 @@ from evaluation.evaluation_helper_functions import is_rate_limit_error
 from evaluation.evaluation_engine import (
     evaluate_baseline,
     evaluate_chunking_strategies,
+    evaluate_query_rewriting,
     evaluate_reranker_strategies,
 
 )
@@ -14,6 +15,7 @@ STAGES = {
     "baseline": evaluate_baseline,
     "chunking": evaluate_chunking_strategies,
     "reranker": evaluate_reranker_strategies,
+    "hyde": evaluate_query_rewriting,
 }
 
 

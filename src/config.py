@@ -37,9 +37,15 @@ RERANKER_MODEL_NAME: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 # Number of chunks passed to the LLM after reranking
 RERANKER_TOP_N: int = 5
 
+# --- Query Rewriting ---
+# Switch on only if your Stage 4 evaluation shows that HyDE helps.
+USE_HYDE: bool = True
 
 # --- Persistent Storage Paths (pathlib handles Windows/macOS/Linux) ---
 ROOT_PATH: Path = Path(__file__).parent.parent
 DATA_PATH: Path = ROOT_PATH / "data/"
 EMBEDDING_CACHE_PATH: Path = ROOT_PATH / "local_storage/embedding_model/"
 VECTOR_STORE_PATH: Path = ROOT_PATH / "local_storage/vector_store/"
+
+# --- Helper LLM (HyDE passages and chat summaries) ---
+HYDE_LLM_MODEL: str = "openai/gpt-oss-20b"
