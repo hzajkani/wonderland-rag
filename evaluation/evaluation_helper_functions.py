@@ -37,7 +37,6 @@ from src.config import (
     LLM_MODEL,
     LLM_SYSTEM_PROMPT,
     RERANKER_MODEL_NAME,
-
 )
 from src.provider import LLM_PROVIDER
 

@@ -5,9 +5,6 @@ LLM_MODEL: str = "openai/gpt-oss-120b"
 # Real context window of the Groq models used here, in tokens.
 # LlamaIndex assumes only 3900 tokens for Groq unless it is told.
 LLM_CONTEXT_WINDOW: int = 131072
-LLM_MAX_NEW_TOKENS: int = 1024
-LLM_TEMPERATURE: float = 0.01
-LLM_TOP_P: float = 0.95
 
 # --- System Prompt ---
 LLM_SYSTEM_PROMPT: str = (
@@ -38,7 +35,8 @@ RERANKER_MODEL_NAME: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 RERANKER_TOP_N: int = 5
 
 # --- Query Rewriting ---
-# Switch on only if your Stage 4 evaluation shows that HyDE helps.
+# HyDE searches with a hypothetical answer next to the real question.
+# Compare both settings with: python evaluate.py hyde
 USE_HYDE: bool = True
 
 # --- Persistent Storage Paths (pathlib handles Windows/macOS/Linux) ---

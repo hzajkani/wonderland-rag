@@ -3,15 +3,12 @@ import time
 import pandas as pd
 from llama_index.core.indices import VectorStoreIndex
 from llama_index.core.indices.query.query_transform import HyDEQueryTransform
-
-
 from llama_index.core.postprocessor import SentenceTransformerRerank
 from llama_index.core.query_engine import (
     BaseQueryEngine,
     RetrieverQueryEngine,
     TransformQueryEngine,
 )
-
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.llms.groq import Groq
 from ragas.metrics.collections import BaseMetric
@@ -65,7 +62,9 @@ def _run_experiments(
     jobs = [
         (query_engine, parameters, question, ground_truth)
         for query_engine, parameters in experiments
-        for question, ground_truth in zip(questions, ground_truths)
+        for question, ground_truth in zip(
+            questions, ground_truths, strict=True
+        )
     ]
     rows: list[dict] = []
 
@@ -109,6 +108,7 @@ def _run_experiments(
         f"--- Judge total: {JUDGE_USAGE['calls']} calls, "
         f"{JUDGE_USAGE['tokens']} tokens ---"
     )
+
 
 def _build_reranked_engine(
     index: VectorStoreIndex,
@@ -154,7 +154,7 @@ def evaluate_baseline() -> None:
     experiments: list[Experiment] = [
         (
             query_engine,
-            {'chunk_size': CHUNK_SIZE, 'chunk_overlap': CHUNK_OVERLAP},
+            {"chunk_size": CHUNK_SIZE, "chunk_overlap": CHUNK_OVERLAP},
         )
     ]
 
@@ -172,7 +172,7 @@ def evaluate_chunking_strategies() -> None:
     experiments: list[Experiment] = []
 
     for config in CHUNKING_STRATEGY_CONFIGS:
-        chunk_size, chunk_overlap = config['size'], config['overlap']
+        chunk_size, chunk_overlap = config["size"], config["overlap"]
 
         # Every configuration gets its own vector store
         index: VectorStoreIndex = get_or_build_index(
@@ -190,7 +190,7 @@ def evaluate_chunking_strategies() -> None:
         experiments.append(
             (
                 query_engine,
-                {'chunk_size': chunk_size, 'chunk_overlap': chunk_overlap},
+                {"chunk_size": chunk_size, "chunk_overlap": chunk_overlap},
             )
         )
 
@@ -215,7 +215,7 @@ def evaluate_reranker_strategies() -> None:
     experiments: list[Experiment] = []
 
     for config in RERANKER_CONFIGS:
-        retriever_k, reranker_n = config['retriever_k'], config['reranker_n']
+        retriever_k, reranker_n = config["retriever_k"], config["reranker_n"]
 
         query_engine: BaseQueryEngine = _build_reranked_engine(
             index, llm_to_test, retriever_k, reranker_n
@@ -225,10 +225,10 @@ def evaluate_reranker_strategies() -> None:
             (
                 query_engine,
                 {
-                    'chunk_size': CHUNK_SIZE,
-                    'chunk_overlap': CHUNK_OVERLAP,
-                    'retriever_k': retriever_k,
-                    'reranker_n': reranker_n,
+                    "chunk_size": CHUNK_SIZE,
+                    "chunk_overlap": CHUNK_OVERLAP,
+                    "retriever_k": retriever_k,
+                    "reranker_n": reranker_n,
                 },
             )
         )
@@ -245,8 +245,8 @@ def evaluate_query_rewriting() -> None:
     hyde_llm: Groq = initialise_hyde_llm()
     embed_model_to_test: HuggingFaceEmbedding = get_embedding_model()
 
-    best_retriever_k: int = BEST_RERANKER_STRATEGY['retriever_k']
-    best_reranker_n: int = BEST_RERANKER_STRATEGY['reranker_n']
+    best_retriever_k: int = BEST_RERANKER_STRATEGY["retriever_k"]
+    best_reranker_n: int = BEST_RERANKER_STRATEGY["reranker_n"]
 
     index: VectorStoreIndex = get_or_build_index(
         chunk_size=CHUNK_SIZE,
@@ -276,11 +276,11 @@ def evaluate_query_rewriting() -> None:
             (
                 query_engine,
                 {
-                    'chunk_size': CHUNK_SIZE,
-                    'chunk_overlap': CHUNK_OVERLAP,
-                    'retriever_k': best_retriever_k,
-                    'reranker_n': best_reranker_n,
-                    'use_hyde': use_hyde,
+                    "chunk_size": CHUNK_SIZE,
+                    "chunk_overlap": CHUNK_OVERLAP,
+                    "retriever_k": best_retriever_k,
+                    "reranker_n": best_reranker_n,
+                    "use_hyde": use_hyde,
                 },
             )
         )

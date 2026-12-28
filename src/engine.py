@@ -4,9 +4,7 @@ from llama_index.core import (
     VectorStoreIndex,
     load_index_from_storage,
 )
-
 from llama_index.core.chat_engine import CondensePlusContextChatEngine
-
 from llama_index.core.chat_engine.types import (
     AgentChatResponse,
     BaseChatEngine,
@@ -103,13 +101,10 @@ def get_chat_engine(
     vector_index: VectorStoreIndex = get_vector_store(embed_model)
     helper_llm: Groq = initialise_hyde_llm()
 
-
-
     # Stage 1 - broad retrieval: fetch SIMILARITY_TOP_K candidates
     retriever: BaseRetriever = vector_index.as_retriever(
         similarity_top_k=SIMILARITY_TOP_K
     )
-
 
     # Optional - HyDE: search with a hypothetical answer
     # ('include_original=True' also keeps the user's real question)
@@ -138,7 +133,6 @@ def get_chat_engine(
         memory=memory,
         system_prompt=LLM_SYSTEM_PROMPT,
         node_postprocessors=[reranker],
-
     )
 
 
@@ -156,7 +150,12 @@ def main_chat_loop() -> None:
     print("Type 'exit' or 'quit' to end the conversation.")
 
     while True:
-        user_input: str = input("\nYou: ").strip()
+        try:
+            user_input: str = input("\nYou: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            # Ctrl+D or Ctrl+C ends the chat like "exit" does
+            print("\n\nBot: Goodbye!")
+            break
 
         if user_input.lower() in ["quit", "exit"]:
             print("\nBot: Goodbye!")

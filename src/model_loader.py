@@ -7,27 +7,20 @@ from src.config import (
     HYDE_LLM_MODEL,
     LLM_CONTEXT_WINDOW,
     LLM_MODEL,
-    # LLM_MAX_NEW_TOKENS,
-    # LLM_TEMPERATURE,
-    # LLM_TOP_P,
 )
 from src.provider import API_BASE_URL, API_EXTRA_ARGS, get_api_key
 
 
 def initialise_llm() -> Groq:
-    """Initialises the main LLM with core parameters from config."""
+    """Initialises the main LLM that answers the questions."""
     return Groq(
         api_key=get_api_key(),
         api_base=API_BASE_URL,
         additional_kwargs=API_EXTRA_ARGS,
         model=LLM_MODEL,
         context_window=LLM_CONTEXT_WINDOW,
-        # The following parameters are optional
-        # and will default to the model's defaults if not set
-        # max_tokens=LLM_MAX_NEW_TOKENS,
-        # temperature=LLM_TEMPERATURE,
-        # top_p=LLM_TOP_P,
     )
+
 
 def initialise_hyde_llm() -> Groq:
     """Initialises a smaller, faster LLM for helper calls."""
